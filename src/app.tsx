@@ -129,6 +129,7 @@ function App(props: Props) {
   const [generations, setGenerations] = useState(1)
   const [pattern, setPattern] = useState(PATTERNS.GLIDER)
   const [autoplay, setAutoplay] = useState<Autoplay>({ active: false })
+  const memoriesOn = state.memoriesOfPast !== undefined
 
   useEffect(() => {
     return () => {
@@ -158,8 +159,19 @@ function App(props: Props) {
     setAutoplay(autoplay => ({ active: !autoplay.active }))
   }
 
+  function handleToggleMemories() {
+    setState(state => ({
+      ...state,
+      memoriesOfPast: state.memoriesOfPast ? undefined : {}
+    }))
+  }
+
   function handleRandom() {
-    setState(state => processor.seed(state.grid.rows, state.grid.cols))
+    setState(state => ({
+      ...processor.seed(state.grid.rows, state.grid.cols),
+      memoriesOfPast: state.memoriesOfPast ? {} : undefined
+    }))
+
     setGenerations(1)
   }
 
@@ -182,7 +194,10 @@ function App(props: Props) {
 
   function handlePatternSelect(e: ChangeEvent<HTMLSelectElement>) {
     const ptn = PATTERNS[e.target.value as keyof typeof PATTERNS]
-    setState(({ grid }) => processor.parse(ptn.grid, { ...grid, center: true }))
+    setState(({ grid, memoriesOfPast }) => ({
+      ...processor.parse(ptn.grid, { ...grid, center: true }),
+      memoriesOfPast: memoriesOfPast ? {} : undefined
+    }))
     setPattern(ptn)
     setGenerations(1)
   }
@@ -216,9 +231,12 @@ function App(props: Props) {
           rows={state.grid.rows}
           cols={state.grid.cols}
           marks={processor.entries(state.population)}
+          memories={processor.colorEntries(state.memoriesOfPast)}
         />
         <div className="mx-auto mt-4 mb-0 flex w-fit items-center space-x-4">
-          <button></button>
+          <Button onClick={handleToggleMemories}>
+            memories: {memoriesOn ? 'on' : 'off'}
+          </Button>
           <Button onClick={handleRandom}>seed</Button>
           <Button onClick={handleNextGeneration}>next</Button>
           <Button

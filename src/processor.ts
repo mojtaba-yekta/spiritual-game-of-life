@@ -1,5 +1,14 @@
 export type Grid = { rows: number; cols: number }
 
+/** default color of a cell that has never died (tailwind bg-slate-950) */
+export const DEFAULT_MEMORY_COLOR = '#020617'
+
+/** same as Coordinates, but each cell also holds a #hex color */
+export type CoordinatesWithColor = {
+  [rowIdx: string]: {
+    [colIdx: string]: { color: string }
+  }
+}
 /** represents coordinate system in the game */
 export type Coordinates = {
   [rowIdx: string]: {
@@ -10,6 +19,7 @@ export type Coordinates = {
 export type GameState = {
   grid: Grid
   population: Coordinates
+  memoriesOfPast?: CoordinatesWithColor
 }
 
 /** determine whether space should be populated from current status and neighbors */
@@ -95,7 +105,8 @@ export function parse(text: string, option?: ParseOptions) {
         }
       }
       return acc
-    }, {} as Coordinates)
+    }, {} as Coordinates),
+    memoriesOfPast: undefined
   }
 
   function centering(size: number, boundary?: number) {
@@ -106,6 +117,18 @@ export function parse(text: string, option?: ParseOptions) {
 
     return boundary - size
   }
+}
+
+export function colorEntries(coordinates: CoordinatesWithColor = {}) {
+  const results: [number, number, string][] = []
+
+  for (const rowIdx in coordinates) {
+    for (const colIdx in coordinates[rowIdx]) {
+      results.push([+rowIdx, +colIdx, coordinates[rowIdx][colIdx].color])
+    }
+  }
+
+  return results
 }
 
 export function entries(coordinates: Coordinates) {
@@ -134,6 +157,26 @@ export function seed(rows: number, cols: number): GameState {
     grid: { rows, cols },
     population
   }
+}
+
+/** how much each RGB channel brightens per death (8 deaths -> #ffffff) */
+const MEMORY_STEP = 8
+
+export function brighten(hex: string): string {
+  const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+  
+  channels[2] = Math.min(255, channels[2] + MEMORY_STEP+15)
+  channels[1] = Math.min(255, channels[1] + MEMORY_STEP+5)
+  channels[0] = Math.min(255, channels[0] + MEMORY_STEP)
+
+
+
+  return (
+    '#' +
+    channels
+      .map(c => c.toString(16).padStart(2, '0'))
+      .join('')
+  )
 }
 
 export function nextGeneration(
@@ -187,9 +230,33 @@ export function nextGeneration(
     }
   }
 
+  // feature is off: play the classic game
+  if (!currentState.memoriesOfPast) return { grid, population: nextGen }
+
+  // copy previous memories so we don't mutate the old state
+  const memoriesOfPast: CoordinatesWithColor = {}
+  const previousMemories = currentState.memoriesOfPast ?? {}
+  for (const rowIdx in previousMemories) {
+    memoriesOfPast[rowIdx] = { ...previousMemories[rowIdx] }
+  }
+
+  // a cell died = alive now, but not alive in the next generation
+  for (const rowIdx in population) {
+    for (const colIdx in population[rowIdx]) {
+      if (nextGen[rowIdx]?.[colIdx]) continue
+
+      const oldColor =
+        memoriesOfPast[rowIdx]?.[colIdx]?.color ?? DEFAULT_MEMORY_COLOR
+
+      if (!memoriesOfPast[rowIdx]) memoriesOfPast[rowIdx] = {}
+      memoriesOfPast[rowIdx][colIdx] = { color: brighten(oldColor) }
+    }
+  }
+
   return {
     grid,
-    population: nextGen
+    population: nextGen,
+    memoriesOfPast
   }
 
   function getSurroundingPoints(row: number, col: number) {
