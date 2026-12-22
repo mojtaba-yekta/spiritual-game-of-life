@@ -5,6 +5,7 @@
   "repository": "git@github.com:krikchaip/game-of-life.git",
   "author": "krikchaip <krikchai.p@gmail.com>",
   "license": "MIT",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "start": "vite --port 3000",
