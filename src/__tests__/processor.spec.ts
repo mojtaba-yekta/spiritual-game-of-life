@@ -2,6 +2,7 @@ import type { SpyInstance } from 'vitest'
 
 import { minimum, maximum } from '@lib/utils'
 import * as processor from '~/processor'
+import { classicRule, nextGeneration } from '~/processor'
 
 describe('game rule (classic)', () => {
   it('live cell,  <2 neighbors -> die', () => {
@@ -31,6 +32,23 @@ describe('game rule (classic)', () => {
       expect(() => processor.classicRule(true, -1)).toThrow(expect.any(Error))
     })
   })
+})
+
+describe('seed', () => {
+  it('explodes when a dying cell reaches maximum brightness', () => {
+  const next = nextGeneration(
+    {
+      grid: { rows: 3, cols: 3 },
+      population: { 1: { 1: true } },
+      memoriesOfPast: { 1: { 1: { color: '#f8f8f8' } } },
+      supernova: true
+    },
+    classicRule
+  )
+
+  expect(processor.stringify(next)).toBe('\no o o\no x o\no o o\n')
+  expect(next.memoriesOfPast).toEqual({})
+})
 })
 
 describe('stringify', () => {

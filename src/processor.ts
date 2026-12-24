@@ -2,6 +2,8 @@ export type Grid = { rows: number; cols: number }
 
 /** default color of a cell that has never died (tailwind bg-slate-950) */
 export const DEFAULT_MEMORY_COLOR = '#020617'
+/** a memory with this color can't get any brighter */
+export const MAX_MEMORY_COLOR = '#ffffff'
 
 /** same as Coordinates, but each cell also holds a #hex color */
 export type CoordinatesWithColor = {
@@ -19,7 +21,8 @@ export type Coordinates = {
 export type GameState = {
   grid: Grid
   population: Coordinates
-  memoriesOfPast?: CoordinatesWithColor
+  memoriesOfPast?: CoordinatesWithColor,
+  supernova?: boolean
 }
 
 /** determine whether space should be populated from current status and neighbors */
@@ -240,6 +243,8 @@ export function nextGeneration(
     memoriesOfPast[rowIdx] = { ...previousMemories[rowIdx] }
   }
 
+  const exploding: [number, number][] = []
+
   // a cell died = alive now, but not alive in the next generation
   for (const rowIdx in population) {
     for (const colIdx in population[rowIdx]) {
@@ -247,16 +252,40 @@ export function nextGeneration(
 
       const oldColor =
         memoriesOfPast[rowIdx]?.[colIdx]?.color ?? DEFAULT_MEMORY_COLOR
+      const color = brighten(oldColor)
 
       if (!memoriesOfPast[rowIdx]) memoriesOfPast[rowIdx] = {}
-      memoriesOfPast[rowIdx][colIdx] = { color: brighten(oldColor) }
+      memoriesOfPast[rowIdx][colIdx] = { color }
+
+      if (currentState.supernova && color === MAX_MEMORY_COLOR)
+        exploding.push([+rowIdx, +colIdx])
     }
   }
+
+  // all neighbors come alive first...
+  exploding.forEach(([row, col]) => {
+    getSurroundingPoints(row, col).forEach(([r, c]) => {
+      if (outOfBound(r, c)) return
+      addCoordinate(nextGen, r.toString(), c.toString())
+    })
+  })
+
+  // ...then the exploded cells die, even if they are next to each other
+  exploding.forEach(([row, col]) => {
+    if (nextGen[row]) delete nextGen[row][col]
+
+    // forget the past of the exploded cell and all its neighbors
+    const area = [[row, col], ...getSurroundingPoints(row, col)]
+    area.forEach(([r, c]) => {
+      if (memoriesOfPast[r]) delete memoriesOfPast[r][c]
+    })
+  })
 
   return {
     grid,
     population: nextGen,
-    memoriesOfPast
+    memoriesOfPast,
+    supernova: currentState.supernova
   }
 
   function getSurroundingPoints(row: number, col: number) {
