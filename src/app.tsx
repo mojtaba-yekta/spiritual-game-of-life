@@ -244,6 +244,7 @@ function App(props: Props) {
           cols={state.grid.cols}
           marks={processor.entries(state.population)}
           memories={processor.colorEntries(state.memoriesOfPast)}
+          sparks={state.sparks}
         />
         <div className="mx-auto mt-4 mb-0 flex w-fit items-center space-x-4">
           <Button onClick={handleToggleMemories}>

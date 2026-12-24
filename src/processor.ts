@@ -4,6 +4,17 @@ export type Grid = { rows: number; cols: number }
 export const DEFAULT_MEMORY_COLOR = '#020617'
 /** a memory with this color can't get any brighter */
 export const MAX_MEMORY_COLOR = '#ffffff'
+/** in the same order as getSurroundingPoints, a rainbow around the explosion */
+export const SPARK_COLORS = [
+  '#ef4444', // top left: red
+  '#f97316', // top: orange
+  '#facc15', // top right: yellow
+  '#ec4899', // left: pink
+  '#22c55e', // right: green
+  '#a855f7', // bottom left: purple
+  '#3b82f6', // bottom: blue
+  '#06b6d4' //  bottom right: cyan
+]
 
 /** same as Coordinates, but each cell also holds a #hex color */
 export type CoordinatesWithColor = {
@@ -22,7 +33,9 @@ export type GameState = {
   grid: Grid
   population: Coordinates
   memoriesOfPast?: CoordinatesWithColor,
-  supernova?: boolean
+  supernova?: boolean,
+  /** colors of the cells born from a supernova explosion, only for this generation */
+  sparks?: CoordinatesWithColor
 }
 
 /** determine whether space should be populated from current status and neighbors */
@@ -262,17 +275,23 @@ export function nextGeneration(
     }
   }
 
-  // all neighbors come alive first...
+  const sparks: CoordinatesWithColor = {}
+
+  // all neighbors come alive first, each with its own color...
   exploding.forEach(([row, col]) => {
-    getSurroundingPoints(row, col).forEach(([r, c]) => {
+    getSurroundingPoints(row, col).forEach(([r, c], i) => {
       if (outOfBound(r, c)) return
       addCoordinate(nextGen, r.toString(), c.toString())
+
+      if (!sparks[r]) sparks[r] = {}
+      sparks[r][c] = { color: SPARK_COLORS[i] }
     })
   })
 
   // ...then the exploded cells die, even if they are next to each other
   exploding.forEach(([row, col]) => {
     if (nextGen[row]) delete nextGen[row][col]
+    if (sparks[row]) delete sparks[row][col]
 
     // forget the past of the exploded cell and all its neighbors
     const area = [[row, col], ...getSurroundingPoints(row, col)]
@@ -285,7 +304,8 @@ export function nextGeneration(
     grid,
     population: nextGen,
     memoriesOfPast,
-    supernova: currentState.supernova
+    supernova: currentState.supernova,
+    sparks
   }
 
   function getSurroundingPoints(row: number, col: number) {
