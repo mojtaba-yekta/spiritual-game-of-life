@@ -34,23 +34,6 @@ describe('game rule (classic)', () => {
   })
 })
 
-describe('seed', () => {
-  it('explodes when a dying cell reaches maximum brightness', () => {
-  const next = nextGeneration(
-    {
-      grid: { rows: 3, cols: 3 },
-      population: { 1: { 1: true } },
-      memoriesOfPast: { 1: { 1: { color: '#f8f8f8' } } },
-      supernova: true
-    },
-    classicRule
-  )
-
-  expect(processor.stringify(next)).toBe('\no o o\no x o\no o o\n')
-  expect(next.memoriesOfPast).toEqual({})
-})
-})
-
 describe('stringify', () => {
   it('convert game state into readable string', () => {
     const gameState: processor.GameState = {
@@ -696,5 +679,29 @@ describe('next generation (classic)', () => {
         "
       `)
     })
+  })
+})
+
+describe('next generation (supernova)', () => {
+  const almostExploding: processor.GameState = {
+    grid: { rows: 3, cols: 3 },
+    population: { 1: { 1: true } },
+    memoriesOfPast: { 1: { 1: { color: '#f8f8f8' } } },
+    supernova: true
+  }
+
+  it('explodes when a dying cell reaches maximum brightness', () => {
+    const next = nextGeneration(almostExploding, classicRule)
+
+    expect(processor.stringify(next)).toBe('\no o o\no x o\no o o\n')
+    expect(processor.colorEntries(next.memoriesOfPast)).toEqual([])
+  })
+
+  it('colors the neighbors for only one generation', () => {
+    const next = nextGeneration(almostExploding, classicRule)
+    expect(processor.colorEntries(next.sparks)).toHaveLength(8)
+
+    const after = nextGeneration(next, classicRule)
+    expect(processor.colorEntries(after.sparks)).toEqual([])
   })
 })

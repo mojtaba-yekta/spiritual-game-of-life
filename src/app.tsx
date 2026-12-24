@@ -124,7 +124,7 @@ function App(props: Props) {
     ...props
   }
 
-  const [state, setState] = useState(initialState)
+  const [state, setState] = useState<processor.GameState>(initialState)
   const [speed, setSpeed] = useState<keyof typeof OPTION>('MEDIUM')
   const [generations, setGenerations] = useState(1)
   const [pattern, setPattern] = useState(PATTERNS.GLIDER)
@@ -205,7 +205,7 @@ function App(props: Props) {
 
   function handlePatternSelect(e: ChangeEvent<HTMLSelectElement>) {
     const ptn = PATTERNS[e.target.value as keyof typeof PATTERNS]
-    setState(({ grid, memoriesOfPast }) => ({
+    setState(({ grid, memoriesOfPast, supernova }) => ({
       ...processor.parse(ptn.grid, { ...grid, center: true }),
       memoriesOfPast: memoriesOfPast ? {} : undefined,
       supernova
